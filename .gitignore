@@ -1,0 +1,19 @@
+.env
+/data
+
+# Local Python environments
+.venv/
+venv/
+env/
+
+# Python cache/build artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Jupyter local checkpoints
+.ipynb_checkpoints/
+
+# OS/editor files
+.DS_Store
