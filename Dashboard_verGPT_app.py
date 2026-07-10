@@ -27,6 +27,25 @@ COLORS = {
     "muted": "#64748b",
 }
 
+COLOR_PALETTE = [
+    "#2563eb",
+    "#ef4444",
+    "#14b8a6",
+    "#f97316",
+    "#7c3aed",
+    "#16a34a",
+    "#dc2626",
+    "#0891b2",
+    "#ca8a04",
+    "#4f46e5",
+    "#be123c",
+    "#0f766e",
+    "#9333ea",
+    "#ea580c",
+    "#0369a1",
+    "#65a30d",
+]
+
 
 st.markdown(
     """
@@ -187,26 +206,80 @@ st.markdown(
         border-radius:8px;
         min-height:42px;
         font-weight:800;
-        color:#1e3a8a !important;
-        border:1px solid #cbd5e1;
-        background:#ffffff;
+        color:#ffffff !important;
+        border:1px solid #1e293b;
+        background:#334155 !important;
         font-size:0.98rem;
+    }
+    .hot-row div[data-testid="column"] button *,
+    .hot-row div[data-testid="column"] button p,
+    .hot-row div[data-testid="column"] button span,
+    .hot-row div[data-testid="column"] button div {
+        color:#ffffff !important;
+        font-weight:800 !important;
     }
     .hot-row div[data-testid="column"] button:hover {
         color:#ffffff !important;
-        background:#1d4ed8 !important;
-        border-color:#1d4ed8 !important;
+        background:#0f172a !important;
+        border-color:#0f172a !important;
+    }
+    .hot-row div[data-testid="column"] button:hover *,
+    .hot-row div[data-testid="column"] button:hover p,
+    .hot-row div[data-testid="column"] button:hover span,
+    .hot-row div[data-testid="column"] button:hover div {
+        color:#ffffff !important;
     }
     .hot-row div[data-testid="column"] button[kind="primary"] {
-        background:#1d4ed8;
-        border:1px solid #2563eb;
+        background:#0f172a !important;
+        border:1px solid #0f172a !important;
         color:#ffffff !important;
         box-shadow:0 3px 8px rgba(37,99,235,0.2);
     }
+    .hot-row div[data-testid="column"] button[kind="primary"] *,
+    .hot-row div[data-testid="column"] button[kind="primary"] p,
+    .hot-row div[data-testid="column"] button[kind="primary"] span,
+    .hot-row div[data-testid="column"] button[kind="primary"] div {
+        color:#ffffff !important;
+    }
     .hot-row div[data-testid="column"] button[kind="primary"]:hover {
-        background:#ffffff !important;
-        color:#1d4ed8 !important;
-        border-color:#1d4ed8 !important;
+        background:#0f172a !important;
+        color:#ffffff !important;
+        border-color:#0f172a !important;
+    }
+    button[data-testid="baseButton-secondary"] {
+        background:#334155 !important;
+        border:1px solid #1e293b !important;
+        color:#ffffff !important;
+    }
+    button[data-testid="baseButton-secondary"] *,
+    button[data-testid="baseButton-secondary"] p,
+    button[data-testid="baseButton-secondary"] span,
+    button[data-testid="baseButton-secondary"] div {
+        color:#ffffff !important;
+        font-weight:800 !important;
+    }
+    button[data-testid="baseButton-secondary"]:hover {
+        background:#0f172a !important;
+        border-color:#0f172a !important;
+        color:#ffffff !important;
+    }
+    button[data-testid="baseButton-secondary"]:hover *,
+    button[data-testid="baseButton-secondary"]:hover p,
+    button[data-testid="baseButton-secondary"]:hover span,
+    button[data-testid="baseButton-secondary"]:hover div {
+        color:#ffffff !important;
+    }
+    button[data-testid="baseButton-primary"] {
+        background:#0f172a !important;
+        border:1px solid #0f172a !important;
+        color:#ffffff !important;
+    }
+    button[data-testid="baseButton-primary"] *,
+    button[data-testid="baseButton-primary"] p,
+    button[data-testid="baseButton-primary"] span,
+    button[data-testid="baseButton-primary"] div {
+        color:#ffffff !important;
+        font-weight:800 !important;
     }
     .small-note {
         color:#64748b;
@@ -218,6 +291,25 @@ st.markdown(
         font-size:1.22rem;
         font-weight:800;
         margin: 12px 0 8px 0;
+    }
+    .kpi-divider {
+        border:0;
+        border-top:1px solid #cbd5e1;
+        margin:18px 0 22px 0;
+    }
+    .chart-spacer {
+        height:18px;
+    }
+    .limit-error-box {
+        background:#fee2e2;
+        border:1px solid #ef4444;
+        border-radius:8px;
+        color:#111827;
+        font-size:0.95rem;
+        font-weight:800;
+        line-height:1.45;
+        padding:12px 14px;
+        margin:8px 0 10px 0;
     }
     div[data-testid="stDataFrame"] {
         background:#ffffff;
@@ -269,6 +361,15 @@ def fmt(value, unit="", decimals=0):
     return f"{value:,.{decimals}f}{unit}"
 
 
+def make_color_map(values):
+    clean_values = sorted({str(value) for value in values if pd.notna(value)})
+    return {value: COLOR_PALETTE[index % len(COLOR_PALETTE)] for index, value in enumerate(clean_values)}
+
+
+def stable_color(value, universe):
+    return make_color_map(universe).get(str(value), COLORS["muted"])
+
+
 def split_value_unit(text):
     if text == "데이터 없음":
         return text, ""
@@ -311,8 +412,15 @@ def summary_card(column, label, value, sub=""):
 def limit_selection(values, max_items=5):
     if len(values) <= max_items:
         return values
-    st.warning(f"최대 {max_items}개까지만 비교할 수 있어 앞의 {max_items}개만 사용합니다.")
     return values[:max_items]
+
+
+def selection_limit_messages(named_values, max_items=5):
+    messages = []
+    for label, values in named_values:
+        if len(values) > max_items:
+            messages.append(f"{label}은 최대 {max_items}개까지만 비교할 수 있어 앞의 {max_items}개만 사용합니다.")
+    return messages
 
 
 SOURCE_COLUMN_LABELS = {
@@ -386,9 +494,15 @@ def common_layout(fig, title, y_title=None, height=560):
         paper_bgcolor="#ffffff",
         font=dict(color=COLORS["text"], size=13, family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"),
     )
-    fig.update_xaxes(showgrid=True, gridcolor="#e2e8f0", title_text="", tickfont=dict(size=12, color="#475569"))
+    fig.update_xaxes(showgrid=True, gridcolor="#e2e8f0", title_text="", tickfont=dict(size=12, color="#334155"))
     if y_title:
-        fig.update_yaxes(showgrid=True, gridcolor="#e2e8f0", title_text=y_title, tickfont=dict(size=12, color="#475569"), title_font=dict(size=13, color="#334155"))
+        fig.update_yaxes(
+            showgrid=True,
+            gridcolor="#e2e8f0",
+            title_text=y_title,
+            tickfont=dict(size=13, color="#0f172a"),
+            title_font=dict(size=15, color="#0f172a", family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"),
+        )
     return fig
 
 
@@ -408,11 +522,11 @@ def render_kpis(df):
     metric_card(cols[5], "전력부담 상태", burden_label, burden_color, "!")
 
 
-def demand_trend(df):
+def demand_trend(df, region_df=None, region_unit="전국", selected_regions=None):
     if df.empty:
         st.info("선택한 기간에 수요 데이터가 없습니다.")
         return df
-    fig = go.Figure()
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
     fig.add_trace(
         go.Scatter(
             x=df["month"],
@@ -422,7 +536,8 @@ def demand_trend(df):
             line=dict(color=COLORS["supply"], width=3),
             customdata=np.stack([df["demand_energy_gwh"].round(1), df["demand_energy_gwh_yoy_pct"].round(1)], axis=-1),
             hovertemplate="%{x|%Y-%m}<br>평균 수요: %{y:,.0f} MW<br>수요전력량: %{customdata[0]:,.1f} GWh<br>YoY: %{customdata[1]:.1f}%<extra></extra>",
-        )
+        ),
+        secondary_y=False,
     )
     fig.add_trace(
         go.Scatter(
@@ -431,7 +546,8 @@ def demand_trend(df):
             mode="lines+markers",
             name="최대 수요",
             line=dict(color=COLORS["demand"], width=3),
-        )
+        ),
+        secondary_y=False,
     )
     high_peak = df[df["demand_peak_mw"] > df["demand_peak_mw"].mean()]
     fig.add_trace(
@@ -441,9 +557,50 @@ def demand_trend(df):
             mode="markers",
             name="평균 이상 피크",
             marker=dict(size=12, color="#f97316", line=dict(color="#ffffff", width=1)),
-        )
+        ),
+        secondary_y=False,
     )
-    st.plotly_chart(common_layout(fig, "월별 전력 수요 추세", "MW"), use_container_width=True)
+
+    region_source = pd.DataFrame()
+    if region_df is not None and region_unit != "전국":
+        group_col = "sido" if region_unit == "시도 단위" else "sigungu"
+        selected_regions = limit_selection(selected_regions or [])
+        region_source = region_df[region_df["contract_type"] == "합 계"].copy()
+        color_universe = sorted(region_source[group_col].dropna().astype(str).unique().tolist())
+        if selected_regions:
+            region_source = region_source[region_source[group_col].isin(selected_regions)]
+        if not region_source.empty:
+            region_agg = region_source.groupby(["month", group_col], as_index=False)["usage_gwh"].sum()
+            for region_name, each in region_agg.groupby(group_col):
+                fig.add_trace(
+                    go.Scatter(
+                        x=each["month"],
+                        y=each["usage_gwh"],
+                        mode="lines+markers",
+                        name=f"{region_name} 사용량",
+                        line=dict(width=2, dash="dot", color=stable_color(region_name, color_universe)),
+                        marker=dict(color=stable_color(region_name, color_universe)),
+                        hovertemplate="%{x|%Y-%m}<br>%{fullData.name}: %{y:,.1f} GWh<extra></extra>",
+                    ),
+                    secondary_y=True,
+                )
+
+    fig.update_yaxes(
+        title_text="전국 수요(MW)",
+        secondary_y=False,
+        tickfont=dict(size=13, color="#0f172a"),
+        title_font=dict(size=15, color="#0f172a", family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"),
+    )
+    fig.update_yaxes(
+        title_text="지역 사용량(GWh)",
+        secondary_y=True,
+        showgrid=False,
+        tickfont=dict(size=13, color="#0f172a"),
+        title_font=dict(size=15, color="#0f172a", family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"),
+    )
+    st.plotly_chart(common_layout(fig, "월별 전력 수요 추세", None), use_container_width=True)
+    if not region_source.empty:
+        return region_source
     return df
 
 
@@ -456,17 +613,59 @@ def supply_burden(df):
     fig.add_trace(go.Scatter(x=view["month"], y=view["supply_capacity_mw"], mode="lines+markers", name="공급능력", line=dict(color=COLORS["supply"], width=3)), secondary_y=False)
     fig.add_trace(go.Scatter(x=view["month"], y=view["demand_peak_mw"], mode="lines+markers", name="최대 수요", line=dict(color=COLORS["demand"], width=3)), secondary_y=False)
     fig.add_trace(go.Scatter(x=view["month"], y=view["supply_reserve_rate_pct"], mode="lines+markers", name="공급예비율", line=dict(color=COLORS["reserve"], width=3, dash="dot")), secondary_y=True)
+    burden_warning_added = False
+    burden_danger_added = False
     for _, row in view.dropna(subset=["supply_reserve_rate_pct"]).iterrows():
         if row["supply_reserve_rate_pct"] < 10:
+            fill_color = COLORS["danger"] if row["supply_reserve_rate_pct"] < 5 else COLORS["alert"]
             fig.add_vrect(
                 x0=row["month"] - pd.Timedelta(days=15),
                 x1=row["month"] + pd.Timedelta(days=15),
-                fillcolor=COLORS["danger"] if row["supply_reserve_rate_pct"] < 5 else COLORS["alert"],
+                fillcolor=fill_color,
                 opacity=0.16,
                 line_width=0,
             )
-    fig.update_yaxes(title_text="MW", secondary_y=False)
-    fig.update_yaxes(title_text="공급예비율 (%)", secondary_y=True, showgrid=False)
+            if row["supply_reserve_rate_pct"] < 5 and not burden_danger_added:
+                fig.add_trace(
+                    go.Scatter(
+                        x=[row["month"]],
+                        y=[row["demand_peak_mw"]],
+                        mode="markers",
+                        name="전력부담 위험(예비율 5% 미만)",
+                        marker=dict(size=14, color=COLORS["danger"], symbol="square"),
+                        visible="legendonly",
+                        hoverinfo="skip",
+                    ),
+                    secondary_y=False,
+                )
+                burden_danger_added = True
+            elif row["supply_reserve_rate_pct"] >= 5 and not burden_warning_added:
+                fig.add_trace(
+                    go.Scatter(
+                        x=[row["month"]],
+                        y=[row["demand_peak_mw"]],
+                        mode="markers",
+                        name="전력부담 주의(예비율 10% 미만)",
+                        marker=dict(size=14, color=COLORS["alert"], symbol="square"),
+                        visible="legendonly",
+                        hoverinfo="skip",
+                    ),
+                    secondary_y=False,
+                )
+                burden_warning_added = True
+    fig.update_yaxes(
+        title_text="MW",
+        secondary_y=False,
+        tickfont=dict(size=13, color="#0f172a"),
+        title_font=dict(size=15, color="#0f172a", family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"),
+    )
+    fig.update_yaxes(
+        title_text="공급예비율 (%)",
+        secondary_y=True,
+        showgrid=False,
+        tickfont=dict(size=13, color="#0f172a"),
+        title_font=dict(size=15, color="#0f172a", family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"),
+    )
     st.plotly_chart(common_layout(fig, "수요-공급 부담과 공급예비율", None), use_container_width=True)
     return view
 
@@ -490,6 +689,7 @@ def generation_bar(dashboard_df, generation_df, selected_energies):
         x="month",
         y="generation_gwh",
         color="energy_source",
+        color_discrete_map=make_color_map(generation_df["energy_source"].dropna().astype(str).unique()),
         barmode="group",
         labels={"generation_gwh": "발전량 (GWh)", "energy_source": "발전원"},
     )
@@ -499,12 +699,21 @@ def generation_bar(dashboard_df, generation_df, selected_energies):
 
 def generation_mix(generation_df, selected_energies):
     selected_energies = limit_selection(selected_energies)
+    energy_color_map = make_color_map(generation_df["energy_source"].dropna().astype(str).unique())
     if selected_energies and "전체" not in selected_energies:
         generation_df = generation_df[generation_df["energy_source"].isin(selected_energies)].copy()
     if generation_df.empty:
         st.info("선택한 기간에는 발전원 믹스 데이터가 없습니다. 현재 전력통계월보 상세 데이터는 2024-12~2025-12 구간만 포함되어 있습니다.")
         return generation_df
-    fig = px.bar(generation_df, x="month", y="generation_gwh", color="energy_source", labels={"generation_gwh": "발전량 (GWh)", "energy_source": "발전원"}, custom_data=["generation_share_pct"])
+    fig = px.bar(
+        generation_df,
+        x="month",
+        y="generation_gwh",
+        color="energy_source",
+        color_discrete_map=energy_color_map,
+        labels={"generation_gwh": "발전량 (GWh)", "energy_source": "발전원"},
+        custom_data=["generation_share_pct"],
+    )
     fig.update_traces(hovertemplate="%{x|%Y-%m}<br>%{legendgroup}: %{y:,.1f} GWh<br>비중: %{customdata[0]:.1f}%<extra></extra>")
     st.plotly_chart(common_layout(fig, "발전원별 월간 발전량 믹스", "GWh"), use_container_width=True)
     return generation_df
@@ -538,19 +747,23 @@ def region_compare(region_df, selected_sido, selected_items, selected_contracts,
         )
         view = view[view[group_col].isin(top_items)]
 
-    agg = view.groupby([group_col, "contract_type"], as_index=False)["usage_gwh"].sum()
-    agg = agg.sort_values("usage_gwh", ascending=True)
-    fig = px.bar(
-        agg,
-        x="usage_gwh",
-        y=group_col,
-        orientation="h",
-        color="contract_type" if len(selected_contracts) > 1 else group_col,
-        barmode="group",
-        labels={"usage_gwh": "사용량 (GWh)", group_col: "지역", "contract_type": "계약종"},
+    monthly = (
+        view.groupby(["month", "month_str", group_col], as_index=False)["usage_gwh"]
+        .sum()
+        .sort_values(["month", group_col])
     )
-    st.plotly_chart(common_layout(fig, "지역별 전력 사용량 비교", "GWh"), use_container_width=True)
-    return agg
+    fig = px.bar(
+        monthly,
+        x="month",
+        y="usage_gwh",
+        color=group_col,
+        color_discrete_map=make_color_map(region_df[group_col].dropna().astype(str).unique()),
+        barmode="group",
+        labels={"usage_gwh": "사용량 (GWh)", group_col: "지역", "month": "월"},
+    )
+    fig.update_traces(hovertemplate="%{x|%Y-%m}<br>%{fullData.name}: %{y:,.1f} GWh<extra></extra>")
+    st.plotly_chart(common_layout(fig, "지역별 월간 전력 사용량 변화 추이", "GWh"), use_container_width=True)
+    return monthly
 
 
 def period_compare(df, metric):
@@ -560,7 +773,15 @@ def period_compare(df, metric):
         return view
     labels = {"demand_energy_gwh": "수요전력량 (GWh)", "demand_peak_mw": "피크 수요 (MW)", "region_usage_total_gwh": "지역 사용량 합계 (GWh)"}
     view["year_str"] = view["year"].astype(str)
-    fig = px.bar(view, x="month_num", y=metric, color="year_str", barmode="group", labels={"month_num": "월", metric: labels[metric], "year_str": "연도"}, color_discrete_sequence=["#2563eb", "#14b8a6", "#f97316", "#64748b"])
+    fig = px.bar(
+        view,
+        x="month_num",
+        y=metric,
+        color="year_str",
+        color_discrete_map=make_color_map(["2023", "2024", "2025", "2026"]),
+        barmode="group",
+        labels={"month_num": "월", metric: labels[metric], "year_str": "연도"},
+    )
     st.plotly_chart(common_layout(fig, "기간별 월간 지표 비교", labels[metric]), use_container_width=True)
     return view
 
@@ -643,27 +864,57 @@ kpi_slot = st.container()
 chart_slot = st.container()
 controls_slot = st.container()
 summary_slot = st.container()
-table_slot = st.container()
 
 with controls_slot:
     st.markdown('<div class="chart-heading">분석 조건</div>', unsafe_allow_html=True)
-    available_months = sorted(df_dashboard["month_str"].unique().tolist())
-    c1, c2, c3 = st.columns([1, 1, 1.25])
-    start_month = c1.selectbox("시작 연월", available_months, index=0)
-    end_month = c2.selectbox("종료 연월", available_months, index=len(available_months) - 1)
-    selected_view = c3.selectbox("분석 관점", views, index=views.index(st.session_state.active_view))
-    if selected_view != st.session_state.active_view:
-        st.session_state.active_view = selected_view
+    st.markdown('<div class="hot-row">', unsafe_allow_html=True)
+    hot_cols = st.columns(len(views))
+    for idx, view in enumerate(views):
+        if hot_cols[idx].button(view, use_container_width=True, type="primary" if st.session_state.active_view == view else "secondary"):
+            st.session_state.active_view = view
+            st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
 
     selected_sido = "전체"
     selected_region_items = []
     selected_contracts = ["합 계"]
     selected_energies = ["전체"]
+    demand_region_unit = "전국"
+    selected_demand_regions = []
     period_metric = "demand_energy_gwh"
     yoy_metric = "demand_energy_gwh_yoy_pct"
     top_n = 5
 
+    available_months = sorted(df_dashboard["month_str"].unique().tolist())
+    p1, p2, _ = st.columns([1, 1, 5])
+    start_month = p1.selectbox("시작 연월", available_months, index=0)
+    end_month = p2.selectbox("종료 연월", available_months, index=len(available_months) - 1)
+    if start_month > end_month:
+        st.error("시작 연월은 종료 연월보다 늦을 수 없습니다.")
+        st.stop()
+    selection_warning_slot = st.empty()
+
     active_controls = st.session_state.active_view
+    if active_controls == "수요 추세":
+        d1, d2 = st.columns([1.25, 3.75])
+        demand_region_unit = d1.selectbox("지역 사용량 표시", ["전국", "시도 단위", "시군구/구 단위"])
+        if demand_region_unit == "시도 단위":
+            sido_options = sorted(df_region["sido"].dropna().unique().tolist())
+            selected_demand_regions = d2.multiselect(
+                "함께 볼 시도 선택(최대 5개)",
+                sido_options,
+                default=sido_options[: min(3, len(sido_options))],
+            )
+        elif demand_region_unit == "시군구/구 단위":
+            parent_sido_options = sorted(df_region["sido"].dropna().unique().tolist())
+            parent_sido = d1.selectbox("상위 시도", parent_sido_options)
+            sigungu_options = sorted(df_region[df_region["sido"] == parent_sido]["sigungu"].dropna().unique().tolist())
+            selected_demand_regions = d2.multiselect(
+                "함께 볼 시군구/구 선택(최대 5개)",
+                sigungu_options,
+                default=sigungu_options[: min(3, len(sigungu_options))],
+            )
+
     if active_controls == "지역별 비교":
         r1, r2, r3, r4 = st.columns([1.05, 2.2, 2.2, 0.8])
         sido_options = ["전체"] + sorted(df_region["sido"].dropna().unique().tolist())
@@ -698,16 +949,19 @@ with controls_slot:
             format_func=lambda x: {"demand_energy_gwh_yoy_pct": "수요전력량 YoY", "demand_peak_mw_yoy_pct": "피크 수요 YoY", "region_usage_total_gwh_yoy_pct": "지역 사용량 YoY"}[x],
         )
 
-    if start_month > end_month:
-        st.error("시작 연월은 종료 연월보다 늦을 수 없습니다.")
-        st.stop()
-    st.markdown('<div class="hot-row">', unsafe_allow_html=True)
-    hot_cols = st.columns(len(views))
-    for idx, view in enumerate(views):
-        if hot_cols[idx].button(view, use_container_width=True, type="primary" if st.session_state.active_view == view else "secondary"):
-            st.session_state.active_view = view
-            st.rerun()
-    st.markdown("</div>", unsafe_allow_html=True)
+    limit_messages = selection_limit_messages(
+        [
+            ("비교 지역", selected_region_items),
+            ("계약종", selected_contracts),
+            ("발전원", selected_energies),
+            ("수요추세 지역", selected_demand_regions),
+        ]
+    )
+    if limit_messages:
+        selection_warning_slot.markdown(
+            f'<div class="limit-error-box">{" ".join(limit_messages)}</div>',
+            unsafe_allow_html=True,
+        )
 
 filtered_dashboard = filter_by_month(df_dashboard, start_month, end_month)
 filtered_region = filter_by_month(df_region, start_month, end_month)
@@ -715,12 +969,13 @@ filtered_generation = filter_by_month(df_generation, start_month, end_month)
 
 with kpi_slot:
     render_kpis(filtered_dashboard)
+    st.markdown('<hr class="kpi-divider" />', unsafe_allow_html=True)
 
 with chart_slot:
-    st.markdown('<div class="chart-heading">중앙 분석 그래프</div>', unsafe_allow_html=True)
+    st.markdown('<div class="chart-spacer"></div>', unsafe_allow_html=True)
     active = st.session_state.active_view
     if active == "수요 추세":
-        source = demand_trend(filtered_dashboard)
+        source = demand_trend(filtered_dashboard, filtered_region, demand_region_unit, selected_demand_regions)
     elif active == "수요-공급 부담":
         source = supply_burden(filtered_dashboard)
     elif active == "발전량 비교":
@@ -736,6 +991,3 @@ with chart_slot:
 
 with summary_slot:
     summary_cards(filtered_dashboard, filtered_region)
-
-with table_slot:
-    source_table(st.session_state.active_view, source)
