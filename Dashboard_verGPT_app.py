@@ -187,15 +187,26 @@ st.markdown(
         border-radius:8px;
         min-height:42px;
         font-weight:800;
-        color:#0f172a;
+        color:#1e3a8a !important;
         border:1px solid #cbd5e1;
         background:#ffffff;
         font-size:0.98rem;
     }
+    .hot-row div[data-testid="column"] button:hover {
+        color:#ffffff !important;
+        background:#1d4ed8 !important;
+        border-color:#1d4ed8 !important;
+    }
     .hot-row div[data-testid="column"] button[kind="primary"] {
-        background:#eff6ff;
+        background:#1d4ed8;
         border:1px solid #2563eb;
-        color:#1d4ed8;
+        color:#ffffff !important;
+        box-shadow:0 3px 8px rgba(37,99,235,0.2);
+    }
+    .hot-row div[data-testid="column"] button[kind="primary"]:hover {
+        background:#ffffff !important;
+        color:#1d4ed8 !important;
+        border-color:#1d4ed8 !important;
     }
     .small-note {
         color:#64748b;
@@ -284,16 +295,73 @@ def metric_card(column, label, value, accent, icon):
 
 
 def summary_card(column, label, value, sub=""):
+    sub_text = sub if sub else "&nbsp;"
     column.markdown(
         f"""
         <div class="summary-card">
             <div class="summary-label">{label}</div>
             <div class="summary-value">{value}</div>
-            <div class="summary-sub">{sub}</div>
+            <div class="summary-sub">{sub_text}</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+
+def limit_selection(values, max_items=5):
+    if len(values) <= max_items:
+        return values
+    st.warning(f"최대 {max_items}개까지만 비교할 수 있어 앞의 {max_items}개만 사용합니다.")
+    return values[:max_items]
+
+
+SOURCE_COLUMN_LABELS = {
+    "month": "연월",
+    "month_str": "연월",
+    "year": "연도",
+    "month_num": "월",
+    "quarter": "분기",
+    "season": "계절",
+    "demand_hours_observed": "관측 시간 수",
+    "demand_avg_mw": "평균 전력수요(MW)",
+    "demand_peak_mw": "최대 전력수요(MW)",
+    "demand_min_mw": "최소 전력수요(MW)",
+    "demand_energy_gwh": "수요전력량(GWh)",
+    "demand_peak_to_avg_ratio": "피크/평균 수요 비율",
+    "region_usage_total_kwh": "지역 사용량 합계(kWh)",
+    "region_usage_total_gwh": "지역 사용량 합계(GWh)",
+    "generation_total_gwh": "총 발전량(GWh)",
+    "sold_total_mwh": "총 판매전력량(MWh)",
+    "sold_total_gwh": "총 판매전력량(GWh)",
+    "capacity_mw": "설비용량(MW)",
+    "supply_capacity_mw": "공급능력(MW)",
+    "peak_power_mw": "통계월보 최대전력(MW)",
+    "avg_power_mw": "통계월보 평균전력(MW)",
+    "supply_reserve_mw": "공급예비력(MW)",
+    "supply_reserve_rate_pct": "공급예비율(%)",
+    "load_factor_pct": "부하율(%)",
+    "utilization_rate_pct": "이용률(%)",
+    "generation_to_demand_ratio": "발전량/수요량 비율",
+    "sold_to_demand_ratio": "판매량/수요량 비율",
+    "region_usage_to_demand_ratio": "지역 사용량/수요량 비율",
+    "demand_energy_gwh_yoy_pct": "수요전력량 YoY(%)",
+    "demand_peak_mw_yoy_pct": "피크 수요 YoY(%)",
+    "region_usage_total_gwh_yoy_pct": "지역 사용량 YoY(%)",
+    "generation_total_gwh_yoy_pct": "발전량 YoY(%)",
+    "sold_total_gwh_yoy_pct": "판매량 YoY(%)",
+    "sido": "시도",
+    "sigungu": "시군구",
+    "contract_type": "계약종",
+    "usage_kwh": "사용량(kWh)",
+    "usage_gwh": "사용량(GWh)",
+    "energy_source": "발전원",
+    "generation_gwh": "발전량(GWh)",
+    "generation_share_pct": "발전 비중(%)",
+    "sold_mwh": "판매전력량(MWh)",
+    "sold_gwh": "판매전력량(GWh)",
+    "year_str": "연도",
+    "direction": "증감 방향",
+}
 
 
 def common_layout(fig, title, y_title=None, height=560):
@@ -303,7 +371,17 @@ def common_layout(fig, title, y_title=None, height=560):
         hovermode="x unified",
         height=height,
         margin=dict(l=20, r=20, t=70, b=38),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="right",
+            x=1,
+            font=dict(size=13, color="#0f172a", family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"),
+            bgcolor="rgba(255,255,255,0.92)",
+            bordercolor="#e2e8f0",
+            borderwidth=1,
+        ),
         plot_bgcolor="#ffffff",
         paper_bgcolor="#ffffff",
         font=dict(color=COLORS["text"], size=13, family="Apple SD Gothic Neo, Noto Sans KR, sans-serif"),
@@ -393,8 +471,9 @@ def supply_burden(df):
     return view
 
 
-def generation_bar(dashboard_df, generation_df, selected_energy):
-    if selected_energy == "전체":
+def generation_bar(dashboard_df, generation_df, selected_energies):
+    selected_energies = limit_selection(selected_energies)
+    if not selected_energies or "전체" in selected_energies:
         view = dashboard_df.dropna(subset=["generation_total_gwh"]).copy()
         if view.empty:
             st.info("선택한 기간에는 발전량 데이터가 없습니다. 현재 전력통계월보 상세 데이터는 2024-12~2025-12 구간만 포함되어 있습니다.")
@@ -402,16 +481,26 @@ def generation_bar(dashboard_df, generation_df, selected_energy):
         fig = px.bar(view, x="month", y="generation_total_gwh", labels={"generation_total_gwh": "발전량 (GWh)", "month": "월"}, color_discrete_sequence=[COLORS["generation"]])
         st.plotly_chart(common_layout(fig, "월별 총 발전량 비교", "GWh"), use_container_width=True)
         return view
-    view = generation_df[generation_df["energy_source"] == selected_energy].copy()
+    view = generation_df[generation_df["energy_source"].isin(selected_energies)].copy()
     if view.empty:
         st.info("선택한 기간 또는 발전원에 해당하는 발전량 데이터가 없습니다.")
         return view
-    fig = px.bar(view, x="month", y="generation_gwh", color="energy_source", labels={"generation_gwh": "발전량 (GWh)", "energy_source": "발전원"})
-    st.plotly_chart(common_layout(fig, f"{selected_energy} 발전량 비교", "GWh"), use_container_width=True)
+    fig = px.bar(
+        view,
+        x="month",
+        y="generation_gwh",
+        color="energy_source",
+        barmode="group",
+        labels={"generation_gwh": "발전량 (GWh)", "energy_source": "발전원"},
+    )
+    st.plotly_chart(common_layout(fig, "발전원별 발전량 비교", "GWh"), use_container_width=True)
     return view
 
 
-def generation_mix(generation_df):
+def generation_mix(generation_df, selected_energies):
+    selected_energies = limit_selection(selected_energies)
+    if selected_energies and "전체" not in selected_energies:
+        generation_df = generation_df[generation_df["energy_source"].isin(selected_energies)].copy()
     if generation_df.empty:
         st.info("선택한 기간에는 발전원 믹스 데이터가 없습니다. 현재 전력통계월보 상세 데이터는 2024-12~2025-12 구간만 포함되어 있습니다.")
         return generation_df
@@ -421,18 +510,45 @@ def generation_mix(generation_df):
     return generation_df
 
 
-def region_compare(region_df, selected_sido, selected_sigungu, selected_contract, top_n):
-    view = region_df[region_df["contract_type"] == selected_contract].copy()
+def region_compare(region_df, selected_sido, selected_items, selected_contracts, top_n):
+    selected_items = limit_selection(selected_items)
+    selected_contracts = limit_selection(selected_contracts)
+    if not selected_contracts:
+        selected_contracts = ["합 계"]
+    if "합 계" in selected_contracts:
+        selected_contracts = ["합 계"]
+
+    view = region_df[region_df["contract_type"].isin(selected_contracts)].copy()
     if selected_sido != "전체":
         view = view[view["sido"] == selected_sido]
-    if selected_sigungu != "전체":
-        view = view[view["sigungu"] == selected_sigungu]
+    group_col = "sido" if selected_sido == "전체" else "sigungu"
+    if selected_items:
+        view = view[view[group_col].isin(selected_items)]
     if view.empty:
         st.info("선택한 기간 또는 필터 조건에 해당하는 지역 사용량 데이터가 없습니다.")
         return view
-    group_col = "sido" if selected_sido == "전체" else "sigungu"
-    agg = view.groupby(group_col, as_index=False)["usage_gwh"].sum().sort_values("usage_gwh", ascending=False).head(top_n).sort_values("usage_gwh")
-    fig = px.bar(agg, x="usage_gwh", y=group_col, orientation="h", color="usage_gwh", color_continuous_scale=["#dbeafe", COLORS["supply"]], labels={"usage_gwh": "사용량 (GWh)", group_col: "지역"})
+
+    if not selected_items:
+        top_items = (
+            view.groupby(group_col, as_index=False)["usage_gwh"]
+            .sum()
+            .sort_values("usage_gwh", ascending=False)
+            .head(min(top_n, 5))[group_col]
+            .tolist()
+        )
+        view = view[view[group_col].isin(top_items)]
+
+    agg = view.groupby([group_col, "contract_type"], as_index=False)["usage_gwh"].sum()
+    agg = agg.sort_values("usage_gwh", ascending=True)
+    fig = px.bar(
+        agg,
+        x="usage_gwh",
+        y=group_col,
+        orientation="h",
+        color="contract_type" if len(selected_contracts) > 1 else group_col,
+        barmode="group",
+        labels={"usage_gwh": "사용량 (GWh)", group_col: "지역", "contract_type": "계약종"},
+    )
     st.plotly_chart(common_layout(fig, "지역별 전력 사용량 비교", "GWh"), use_container_width=True)
     return agg
 
@@ -499,6 +615,7 @@ def source_table(active_view, table_df):
     display = table_df.copy()
     if "month" in display.columns:
         display["month"] = display["month"].dt.strftime("%Y-%m")
+    display = display.rename(columns={col: SOURCE_COLUMN_LABELS.get(col, col) for col in display.columns})
     st.caption(f"현재 보기: {active_view}")
     st.dataframe(display, use_container_width=True, height=360)
 
@@ -531,23 +648,56 @@ table_slot = st.container()
 with controls_slot:
     st.markdown('<div class="chart-heading">분석 조건</div>', unsafe_allow_html=True)
     available_months = sorted(df_dashboard["month_str"].unique().tolist())
-    c1, c2, c3, c4, c5, c6, c7 = st.columns([1, 1, 1.25, 1.1, 1.1, 1, 0.8])
+    c1, c2, c3 = st.columns([1, 1, 1.25])
     start_month = c1.selectbox("시작 연월", available_months, index=0)
     end_month = c2.selectbox("종료 연월", available_months, index=len(available_months) - 1)
     selected_view = c3.selectbox("분석 관점", views, index=views.index(st.session_state.active_view))
     if selected_view != st.session_state.active_view:
         st.session_state.active_view = selected_view
-    sido_options = ["전체"] + sorted(df_region["sido"].dropna().unique().tolist())
-    selected_sido = c4.selectbox("지역", sido_options)
-    sigungu_source = df_region[df_region["sido"] == selected_sido] if selected_sido != "전체" else df_region
-    selected_sigungu = c5.selectbox("시군구", ["전체"] + sorted(sigungu_source["sigungu"].dropna().unique().tolist()))
-    contract_options = ["합 계"] + [x for x in sorted(df_region["contract_type"].dropna().unique().tolist()) if x != "합 계"]
-    selected_contract = c6.selectbox("계약종", contract_options)
-    top_n = c7.selectbox("Top N", [5, 10, 15, 30], index=1)
-    m1, m2, m3 = st.columns([1.2, 1.2, 4.6])
-    selected_energy = m1.selectbox("발전원", ["전체"] + sorted(df_generation["energy_source"].dropna().unique().tolist()))
-    period_metric = m2.selectbox("비교 지표", ["demand_energy_gwh", "demand_peak_mw", "region_usage_total_gwh"], format_func=lambda x: {"demand_energy_gwh": "수요전력량", "demand_peak_mw": "피크 수요", "region_usage_total_gwh": "지역 사용량"}[x])
-    yoy_metric = m3.selectbox("YoY 지표", ["demand_energy_gwh_yoy_pct", "demand_peak_mw_yoy_pct", "region_usage_total_gwh_yoy_pct"], format_func=lambda x: {"demand_energy_gwh_yoy_pct": "수요전력량 YoY", "demand_peak_mw_yoy_pct": "피크 수요 YoY", "region_usage_total_gwh_yoy_pct": "지역 사용량 YoY"}[x])
+
+    selected_sido = "전체"
+    selected_region_items = []
+    selected_contracts = ["합 계"]
+    selected_energies = ["전체"]
+    period_metric = "demand_energy_gwh"
+    yoy_metric = "demand_energy_gwh_yoy_pct"
+    top_n = 5
+
+    active_controls = st.session_state.active_view
+    if active_controls == "지역별 비교":
+        r1, r2, r3, r4 = st.columns([1.05, 2.2, 2.2, 0.8])
+        sido_options = ["전체"] + sorted(df_region["sido"].dropna().unique().tolist())
+        selected_sido = r1.selectbox("지역 단위", sido_options)
+        group_col = "sido" if selected_sido == "전체" else "sigungu"
+        item_source = df_region if selected_sido == "전체" else df_region[df_region["sido"] == selected_sido]
+        item_options = sorted(item_source[group_col].dropna().unique().tolist())
+        default_items = item_options[: min(5, len(item_options))]
+        selected_region_items = r2.multiselect("비교 지역 선택(최대 5개)", item_options, default=default_items)
+        contract_options = ["합 계"] + [x for x in sorted(df_region["contract_type"].dropna().unique().tolist()) if x != "합 계"]
+        selected_contracts = r3.multiselect("계약종 선택(최대 5개)", contract_options, default=["합 계"])
+        top_n = r4.selectbox("자동 Top N", [5, 10, 15, 30], index=0)
+
+    if active_controls in ["발전량 비교", "발전원 믹스"]:
+        e1, _ = st.columns([2.2, 4.8])
+        energy_options = ["전체"] + sorted(df_generation["energy_source"].dropna().unique().tolist())
+        selected_energies = e1.multiselect("발전원 선택(최대 5개)", energy_options, default=["전체"])
+
+    if active_controls == "기간별 비교":
+        p1, _ = st.columns([1.4, 5.6])
+        period_metric = p1.selectbox(
+            "비교 지표",
+            ["demand_energy_gwh", "demand_peak_mw", "region_usage_total_gwh"],
+            format_func=lambda x: {"demand_energy_gwh": "수요전력량", "demand_peak_mw": "피크 수요", "region_usage_total_gwh": "지역 사용량"}[x],
+        )
+
+    if active_controls == "YoY 변화":
+        y1, _ = st.columns([1.6, 5.4])
+        yoy_metric = y1.selectbox(
+            "YoY 지표",
+            ["demand_energy_gwh_yoy_pct", "demand_peak_mw_yoy_pct", "region_usage_total_gwh_yoy_pct"],
+            format_func=lambda x: {"demand_energy_gwh_yoy_pct": "수요전력량 YoY", "demand_peak_mw_yoy_pct": "피크 수요 YoY", "region_usage_total_gwh_yoy_pct": "지역 사용량 YoY"}[x],
+        )
+
     if start_month > end_month:
         st.error("시작 연월은 종료 연월보다 늦을 수 없습니다.")
         st.stop()
@@ -574,11 +724,11 @@ with chart_slot:
     elif active == "수요-공급 부담":
         source = supply_burden(filtered_dashboard)
     elif active == "발전량 비교":
-        source = generation_bar(filtered_dashboard, filtered_generation, selected_energy)
+        source = generation_bar(filtered_dashboard, filtered_generation, selected_energies)
     elif active == "발전원 믹스":
-        source = generation_mix(filtered_generation)
+        source = generation_mix(filtered_generation, selected_energies)
     elif active == "지역별 비교":
-        source = region_compare(filtered_region, selected_sido, selected_sigungu, selected_contract, top_n)
+        source = region_compare(filtered_region, selected_sido, selected_region_items, selected_contracts, top_n)
     elif active == "기간별 비교":
         source = period_compare(filtered_dashboard, period_metric)
     else:
