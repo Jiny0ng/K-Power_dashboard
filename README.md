@@ -74,20 +74,20 @@ pip install -r requirements.txt
 
 ### 2. 대시보드 실행
 ```bash
-streamlit run Dashboard_verGPT_app.py --server.port 8503
+streamlit run Dashboard_app.py --server.port 8503
 ```
 > 터미널 실행 후 브라우저에서 `http://localhost:8503` 에 접속하여 대시보드를 확인하세요.
 
 ### (선택) Jupyter Notebook을 통한 실행
-- `Dashboard_verGPT.ipynb` 파일을 열어 셀을 순차적으로 실행하면, 코드를 업데이트하고 백그라운드에서 스트림릿 서버를 손쉽게 구동할 수 있습니다.
+- `Dashboard.ipynb` 파일을 열어 셀을 순차적으로 실행하면, 코드를 업데이트하고 백그라운드에서 스트림릿 서버를 손쉽게 구동할 수 있습니다.
 
 <br/>
 
 ## 📂 프로젝트 구조 (Project Structure)
 ```text
 K-Power_Dashboard/
-├── Dashboard_verGPT.ipynb      # 대시보드 코드 생성 및 실행 관리용 노트북
-├── Dashboard_verGPT_app.py     # Streamlit 대시보드 메인 어플리케이션 코드
+├── Dashboard.ipynb             # 대시보드 코드 생성 및 실행 관리용 노트북
+├── Dashboard_app.py            # Streamlit 대시보드 메인 어플리케이션 코드
 ├── DataLoad.ipynb              # 원천 데이터 탐색 및 EDA 노트북
 ├── data/
 │   ├── raw/                    # 원천 데이터 (전력수요, 통계월보 등)

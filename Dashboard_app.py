@@ -9,7 +9,7 @@ from plotly.subplots import make_subplots
 
 
 st.set_page_config(
-    page_title="K-Power verGPT Dashboard",
+    page_title="K-Power Dashboard",
     page_icon="⚡",
     layout="wide",
 )
@@ -851,7 +851,7 @@ st.markdown(
     f"""
     <div class="hero-title">
         <div>
-            <h1>K-Power 월간 전력 대시보드 verGPT</h1>
+            <h1>K-Power 월간 전력 대시보드</h1>
             <span class="subtitle">월 단위 수요·공급·발전·지역 사용량 비교</span>
         </div>
         <span class="date-chip">데이터 기준: {latest_month}</span>
